@@ -7,6 +7,7 @@ import 'package:video_player/video_player.dart';
 
 import 'local_video_server.dart';
 import 'room_socket_service.dart';
+import '../models/room_comment.dart';
 
 enum LocalPlaybackStatus { idle, ready, countdown, playing, paused, error }
 
@@ -56,6 +57,21 @@ class LocalPlaybackService extends ChangeNotifier {
 
   String? _error;
   String? get error => _error;
+
+  final List<RoomComment> _comments = [];
+  List<RoomComment> get comments => List.unmodifiable(_comments);
+
+  void sendComment(int positionMs, String text) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) {
+      return;
+    }
+    socket.sendJson({
+      'type': 'comment',
+      'position': positionMs,
+      'text': trimmed,
+    });
+  }
 
   VideoPlayerController? _video;
   VideoPlayerController? get videoController => _video;
@@ -255,6 +271,11 @@ class LocalPlaybackService extends ChangeNotifier {
           'host_t1': DateTime.now().toUtc().millisecondsSinceEpoch,
         });
       }
+      return;
+    }
+    if (type == 'comment') {
+      _comments.add(RoomComment.fromJson(message));
+      notifyListeners();
       return;
     }
     if (isHost) {

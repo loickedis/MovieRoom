@@ -59,6 +59,8 @@ class LocalHostSocketService extends RoomSocket {
     for (final client in _clients.values) {
       client.add(data);
     }
+    _messages.add(message);
+    notifyListeners();
   }
 
   void _onClient(WebSocket socket) {
@@ -93,8 +95,9 @@ class LocalHostSocketService extends RoomSocket {
       }
 
       if (clientId.isNotEmpty && message != null) {
+        final isComment = message['type'] == 'comment';
         for (final entry in _clients.entries) {
-          if (entry.key != clientId) {
+          if (isComment || entry.key != clientId) {
             entry.value.add(data);
           }
         }

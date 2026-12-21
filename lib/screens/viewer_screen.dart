@@ -15,6 +15,7 @@ class ViewerScreen extends StatefulWidget {
 
 class _ViewerScreenState extends State<ViewerScreen> {
   late final LocalPlaybackService _playback;
+  final _commentController = TextEditingController();
 
   @override
   void initState() {
@@ -24,8 +25,26 @@ class _ViewerScreenState extends State<ViewerScreen> {
 
   @override
   void dispose() {
+    _commentController.dispose();
     _playback.dispose();
     super.dispose();
+  }
+
+  void _sendComment() {
+    final video = _playback.videoController;
+    final position =
+        video != null && video.value.isInitialized
+            ? video.value.position.inMilliseconds
+            : 0;
+    _playback.sendComment(position, _commentController.text);
+    _commentController.clear();
+  }
+
+  String _formatPosition(int milliseconds) {
+    final duration = Duration(milliseconds: milliseconds);
+    final minutes = duration.inMinutes.toString().padLeft(2, '0');
+    final seconds = (duration.inSeconds % 60).toString().padLeft(2, '0');
+    return '$minutes:$seconds';
   }
 
   @override
@@ -38,7 +57,8 @@ class _ViewerScreenState extends State<ViewerScreen> {
           final video = _playback.videoController;
           final status = _playback.status;
           final showVideo =
-              video != null && video.value.isInitialized &&
+              video != null &&
+              video.value.isInitialized &&
               (status == LocalPlaybackStatus.playing ||
                   status == LocalPlaybackStatus.paused);
           return Column(
@@ -51,23 +71,58 @@ class _ViewerScreenState extends State<ViewerScreen> {
                           child: VideoPlayer(video),
                         ),
                       )
-                    : Center(
-                        child: Text(_waitingText(status)),
-                      ),
+                    : Center(child: Text(_waitingText(status))),
               ),
               if (status == LocalPlaybackStatus.error)
                 Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(8),
                   child: Text(
                     'Erreur : ${_playback.error}',
                     style: const TextStyle(color: Colors.red),
                   ),
                 ),
-              if (showVideo && status == LocalPlaybackStatus.paused)
-                const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Text('En pause'),
+              const Divider(height: 1),
+              SizedBox(
+                height: 140,
+                child: ListView(
+                  children: [
+                    ..._playback.comments.map(
+                      (comment) => ListTile(
+                        dense: true,
+                        title: Text(
+                          '${_formatPosition(comment.position)} — ${comment.pseudo}',
+                        ),
+                        subtitle: Text(comment.text),
+                      ),
+                    ),
+                  ],
                 ),
+              ),
+              const Divider(height: 1),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 4,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _commentController,
+                        decoration: const InputDecoration(
+                          labelText: 'Commentaire',
+                          hintText: 'Publié à la position de lecture',
+                        ),
+                        onSubmitted: (_) => _sendComment(),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: _sendComment,
+                      icon: const Icon(Icons.send),
+                    ),
+                  ],
+                ),
+              ),
             ],
           );
         },
