@@ -1,16 +1,24 @@
 # Dart / Flutter
-dart_tool/
+.dart_tool/
 .flutter-*
+.flutter_tool_state
 .packages
 .pub/
 .pub-cache/
 .pub-setup.sh
-.flutter_tool_state
+
 # Build
 build/
+
 # IDE
 .idea/
 *.iml
 .vscode/
+
 # OS
 .DS_Store
+
+# Serveur
+server/node_modules/
+server/uploads/
+server/media/

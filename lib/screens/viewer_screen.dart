@@ -1,0 +1,143 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:video_player/video_player.dart';
+
+import '../services/local_playback_service.dart';
+import '../services/room_socket_service.dart';
+
+class ViewerScreen extends StatefulWidget {
+  const ViewerScreen({super.key, required this.socket});
+
+  final RoomSocket socket;
+
+  @override
+  State<ViewerScreen> createState() => _ViewerScreenState();
+}
+
+class _ViewerScreenState extends State<ViewerScreen> {
+  late final LocalPlaybackService _playback;
+  final _commentController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _playback = LocalPlaybackService(socket: widget.socket, isHost: false);
+  }
+
+  @override
+  void dispose() {
+    _commentController.dispose();
+    _playback.dispose();
+    super.dispose();
+  }
+
+  void _sendComment() {
+    final video = _playback.videoController;
+    final position =
+        video != null && video.value.isInitialized
+            ? video.value.position.inMilliseconds
+            : 0;
+    _playback.sendComment(position, _commentController.text);
+    _commentController.clear();
+  }
+
+  String _formatPosition(int milliseconds) {
+    final duration = Duration(milliseconds: milliseconds);
+    final minutes = duration.inMinutes.toString().padLeft(2, '0');
+    final seconds = (duration.inSeconds % 60).toString().padLeft(2, '0');
+    return '$minutes:$seconds';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Diffusion')),
+      body: AnimatedBuilder(
+        animation: _playback,
+        builder: (context, _) {
+          final video = _playback.videoController;
+          final status = _playback.status;
+          final showVideo =
+              video != null &&
+              video.value.isInitialized &&
+              (status == LocalPlaybackStatus.playing ||
+                  status == LocalPlaybackStatus.paused);
+          return Column(
+            children: [
+              Expanded(
+                child: showVideo
+                    ? Center(
+                        child: AspectRatio(
+                          aspectRatio: video.value.aspectRatio,
+                          child: VideoPlayer(video),
+                        ),
+                      )
+                    : Center(child: Text(_waitingText(status))),
+              ),
+              if (status == LocalPlaybackStatus.error)
+                Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Text(
+                    'Erreur : ${_playback.error}',
+                    style: const TextStyle(color: Colors.red),
+                  ),
+                ),
+              const Divider(height: 1),
+              SizedBox(
+                height: 140,
+                child: ListView(
+                  children: [
+                    ..._playback.comments.map(
+                      (comment) => ListTile(
+                        dense: true,
+                        title: Text(
+                          '${_formatPosition(comment.position)} — ${comment.pseudo}',
+                        ),
+                        subtitle: Text(comment.text),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 4,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _commentController,
+                        decoration: const InputDecoration(
+                          labelText: 'Commentaire',
+                          hintText: 'Publié à la position de lecture',
+                        ),
+                        onSubmitted: (_) => _sendComment(),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: _sendComment,
+                      icon: const Icon(Icons.send),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  String _waitingText(LocalPlaybackStatus status) {
+    switch (status) {
+      case LocalPlaybackStatus.countdown:
+        return 'Départ dans ${_playback.countdownRemaining} s';
+      case LocalPlaybackStatus.playing:
+        return 'Chargement de la diffusion…';
+      default:
+        return 'En attente du film…';
+    }
+  }
+}
