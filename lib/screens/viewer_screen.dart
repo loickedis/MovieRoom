@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
+import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
 import '../services/local_playback_service.dart';
+import '../services/media_player_controller.dart';
 import '../services/room_socket_service.dart';
 
 class ViewerScreen extends StatefulWidget {
@@ -31,11 +33,10 @@ class _ViewerScreenState extends State<ViewerScreen> {
   }
 
   void _sendComment() {
-    final video = _playback.videoController;
-    final position =
-        video != null && video.value.isInitialized
-            ? video.value.position.inMilliseconds
-            : 0;
+    final media = _playback.mediaController;
+    final position = media != null && media.isInitialized
+        ? media.position.inMilliseconds
+        : 0;
     _playback.sendComment(position, _commentController.text);
     _commentController.clear();
   }
@@ -47,6 +48,30 @@ class _ViewerScreenState extends State<ViewerScreen> {
     return '$minutes:$seconds';
   }
 
+  Widget _buildPlayer(MediaPlayerController media) {
+    if (media is YoutubeMediaController) {
+      final controller = media.youtubeController;
+      if (controller == null) {
+        return const SizedBox();
+      }
+      return YoutubePlayer(
+        controller: controller,
+        aspectRatio: media.aspectRatio,
+      );
+    }
+    if (media is VideoMediaController) {
+      final controller = media.videoController;
+      if (controller == null) {
+        return const SizedBox();
+      }
+      return AspectRatio(
+        aspectRatio: media.aspectRatio,
+        child: VideoPlayer(controller),
+      );
+    }
+    return const SizedBox();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -54,23 +79,18 @@ class _ViewerScreenState extends State<ViewerScreen> {
       body: AnimatedBuilder(
         animation: _playback,
         builder: (context, _) {
-          final video = _playback.videoController;
+          final media = _playback.mediaController;
           final status = _playback.status;
           final showVideo =
-              video != null &&
-              video.value.isInitialized &&
+              media != null &&
+              media.isInitialized &&
               (status == LocalPlaybackStatus.playing ||
                   status == LocalPlaybackStatus.paused);
           return Column(
             children: [
               Expanded(
                 child: showVideo
-                    ? Center(
-                        child: AspectRatio(
-                          aspectRatio: video.value.aspectRatio,
-                          child: VideoPlayer(video),
-                        ),
-                      )
+                    ? Center(child: _buildPlayer(media))
                     : Center(child: Text(_waitingText(status))),
               ),
               if (status == LocalPlaybackStatus.error)

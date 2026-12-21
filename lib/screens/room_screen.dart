@@ -4,7 +4,7 @@ import '../models/room.dart';
 import '../services/local_host_socket_service.dart';
 import '../services/room_socket_service.dart';
 import '../services/supabase_room_socket.dart';
-import '../services/supabase_service.dart';
+import '../services/youtube_service.dart';
 import 'host_local_screen.dart';
 import 'viewer_screen.dart';
 
@@ -117,11 +117,13 @@ class _RoomScreenState extends State<RoomScreen> {
                                   socket: socket,
                                   title: 'Publication en ligne',
                                   mediaPublisher: (filePath) async {
-                                    final supabase =
-                                        await SupabaseService.init();
-                                    return supabase.uploadVideo(
-                                      room.id,
+                                    final youtube =
+                                        await YoutubeService.create();
+                                    final token =
+                                        await youtube.signInAndGetToken();
+                                    return youtube.uploadVideo(
                                       filePath,
+                                      token,
                                     );
                                   },
                                 ),
