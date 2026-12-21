@@ -17,3 +17,8 @@ build/
 
 # OS
 .DS_Store
+
+# Serveur
+server/node_modules/
+server/uploads/
+server/media/
