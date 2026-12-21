@@ -11,6 +11,9 @@ on:
       - '.github/workflows/apk.yml'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -23,7 +26,14 @@ jobs:
           "$HOME/flutter/bin/flutter" config --no-analytics
           "$HOME/flutter/bin/flutter" pub get
           "$HOME/flutter/bin/flutter" build apk --release
+      - name: Creator le tag de release
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag "app-${{ github.run_number }}"
+          git push origin "app-${{ github.run_number }}"
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: app-${{ github.run_number }}
           files: build/app/outputs/flutter-apk/app-release.apk
           generate_release_notes: true
