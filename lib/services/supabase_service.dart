@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:math';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -53,19 +52,6 @@ class SupabaseService {
       throw Exception('Salon introuvable ou code invalide');
     }
     return OnlineRoom(id: id.toUpperCase(), secretCode: code.toUpperCase());
-  }
-
-  Future<String> uploadVideo(String roomId, String filePath) async {
-    final file = File(filePath);
-    final fileName =
-        '${DateTime.now().millisecondsSinceEpoch}_${file.uri.pathSegments.last}';
-    final path = '$roomId/$fileName';
-    await _client.storage.from('videos').upload(
-      path,
-      file,
-      fileOptions: const FileOptions(contentType: 'video/mp4'),
-    );
-    return _client.storage.from('videos').getPublicUrl(path);
   }
 
   Future<SupabaseRoomSocket> connectRoom(String roomId) =>

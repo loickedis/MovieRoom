@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
-import 'package:video_player/video_player.dart';
 
 import 'local_video_server.dart';
+import 'media_player_controller.dart';
 import 'room_socket_service.dart';
 import '../models/room_comment.dart';
 
@@ -73,8 +73,8 @@ class LocalPlaybackService extends ChangeNotifier {
     });
   }
 
-  VideoPlayerController? _video;
-  VideoPlayerController? get videoController => _video;
+  MediaPlayerController? _media;
+  MediaPlayerController? get mediaController => _media;
 
   DateTime _hostNow() {
     final now = DateTime.now().toUtc();
@@ -143,7 +143,7 @@ class LocalPlaybackService extends ChangeNotifier {
       'position': _position.inMilliseconds,
     });
     _syncTimer?.cancel();
-    _video?.pause();
+    _media?.pause();
     _setStatus(LocalPlaybackStatus.paused);
   }
 
@@ -158,7 +158,7 @@ class LocalPlaybackService extends ChangeNotifier {
       'url': _videoUrl,
       'start_at': startAt.toIso8601String(),
     });
-    _video?.play();
+    _media?.play();
     _setStatus(LocalPlaybackStatus.playing);
     _startSyncTimer();
   }
@@ -173,8 +173,8 @@ class LocalPlaybackService extends ChangeNotifier {
     if (isHost) {
       socket.sendJson({'type': 'stop'});
     }
-    _video?.dispose();
-    _video = null;
+    _media?.dispose();
+    _media = null;
     _setStatus(_videoUrl == null
         ? LocalPlaybackStatus.idle
         : LocalPlaybackStatus.ready);
@@ -302,7 +302,7 @@ class LocalPlaybackService extends ChangeNotifier {
         _setStatus(LocalPlaybackStatus.playing);
         _startVideo(message['url'] as String, _startAt!);
       case 'pause':
-        _video?.pause();
+        _media?.pause();
         _setStatus(LocalPlaybackStatus.paused);
       case 'stop':
         stop();
@@ -321,18 +321,18 @@ class LocalPlaybackService extends ChangeNotifier {
       }
     }
     try {
-      _video ??= VideoPlayerController.networkUrl(Uri.parse(url));
-      if (!_video!.value.isInitialized) {
-        await _video!.initialize();
+      _media ??= MediaPlayerController.forUrl(url);
+      if (!_media!.isInitialized) {
+        await _media!.initialize(url);
       }
       if (generation != _generation) {
         return;
       }
       final position = _hostNow().difference(startAt);
       if (!position.isNegative && position > Duration.zero) {
-        await _video!.seekTo(position);
+        await _media!.seekTo(position);
       }
-      await _video!.play();
+      await _media!.play();
       _setStatus(LocalPlaybackStatus.playing);
     } catch (error) {
       _error = error.toString();
@@ -341,8 +341,8 @@ class LocalPlaybackService extends ChangeNotifier {
   }
 
   void _onSync(Map<String, Object?> message) {
-    final video = _video;
-    if (video == null || !video.value.isInitialized) {
+    final media = _media;
+    if (media == null || !media.isInitialized) {
       return;
     }
     final positionMs = message['position'] as int?;
@@ -353,9 +353,9 @@ class LocalPlaybackService extends ChangeNotifier {
     final sentAt = DateTime.parse(serverTime);
     final expected =
         Duration(milliseconds: positionMs) + _hostNow().difference(sentAt);
-    final difference = (expected - video.value.position).inMilliseconds.abs();
+    final difference = (expected - media.position).inMilliseconds.abs();
     if (difference > 250) {
-      video.seekTo(expected.isNegative ? Duration.zero : expected);
+      media.seekTo(expected.isNegative ? Duration.zero : expected);
     }
   }
 
@@ -371,7 +371,7 @@ class LocalPlaybackService extends ChangeNotifier {
     _timeSyncTimer?.cancel();
     _countdownTimer?.cancel();
     _syncTimer?.cancel();
-    _video?.dispose();
+    _media?.dispose();
     _server?.close();
     super.dispose();
   }
