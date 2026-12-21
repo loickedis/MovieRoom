@@ -242,17 +242,21 @@ class LocalPlaybackService extends ChangeNotifier {
     });
   }
 
+  int? _lastTimeSyncT0;
+
   void _requestTimeSync() {
+    final t0 = DateTime.now().millisecondsSinceEpoch;
+    _lastTimeSyncT0 = t0;
     socket.sendJson({
       'type': 'time_sync',
-      'client_t0': DateTime.now().millisecondsSinceEpoch,
+      'client_t0': t0,
     });
   }
 
   void _onTimeSyncResponse(Map<String, Object?> message) {
     final clientT0 = message['client_t0'] as int?;
     final hostT1 = message['host_t1'] as int?;
-    if (clientT0 == null || hostT1 == null) {
+    if (clientT0 == null || hostT1 == null || clientT0 != _lastTimeSyncT0) {
       return;
     }
     final now = DateTime.now().millisecondsSinceEpoch;
