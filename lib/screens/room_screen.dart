@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/room.dart';
 import '../services/room_socket_service.dart';
+import 'host_local_screen.dart';
+import 'viewer_screen.dart';
 
 class RoomScreen extends StatelessWidget {
   const RoomScreen({
@@ -53,6 +55,34 @@ class RoomScreen extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                const Divider(height: 32),
+                if (room.mode == RoomMode.local)
+                  room.isHost
+                      ? FilledButton.icon(
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => HostLocalScreen(
+                                  socket: socketService,
+                                ),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.cast),
+                          label: const Text('Ouvrir la diffusion locale'),
+                        )
+                      : FilledButton.icon(
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    ViewerScreen(socket: socketService),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.play_circle),
+                          label: const Text('Rejoindre la diffusion'),
+                        ),
               ],
             ),
           );

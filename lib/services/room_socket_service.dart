@@ -20,6 +20,10 @@ class RoomSocketService extends ChangeNotifier {
   final List<String> _events = [];
   List<String> get events => List.unmodifiable(_events);
 
+  final StreamController<Map<String, Object?>> _messages =
+      StreamController<Map<String, Object?>>.broadcast();
+  Stream<Map<String, Object?>> get messages => _messages.stream;
+
   Future<void> connect() async {
     if (_status == RoomSocketStatus.connected ||
         _status == RoomSocketStatus.connecting) {
@@ -50,6 +54,14 @@ class RoomSocketService extends ChangeNotifier {
 
   void _onData(Object? data) {
     _events.add(data.toString());
+    if (data is String) {
+      try {
+        final decoded = jsonDecode(data);
+        if (decoded is Map<String, Object?>) {
+          _messages.add(decoded);
+        }
+      } catch (_) {}
+    }
     notifyListeners();
   }
 
@@ -70,6 +82,7 @@ class RoomSocketService extends ChangeNotifier {
   void dispose() {
     _subscription?.cancel();
     _socket?.close();
+    _messages.close();
     super.dispose();
   }
 }
