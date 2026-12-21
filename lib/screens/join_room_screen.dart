@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../config.dart';
 import '../models/room.dart';
-import '../services/api_service.dart';
+import '../services/supabase_service.dart';
 import '../services/room_socket_service.dart';
 import 'room_screen.dart';
 
@@ -77,19 +76,17 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
           ),
         );
       } else {
-        final api = ApiService(baseUrl: AppConfig.apiBaseUrl);
-        final onlineRoom = await api.joinRoom(roomId, secretCode, pseudo);
+        final supabase = await SupabaseService.init();
+        final onlineRoom = await supabase.joinRoom(roomId, secretCode);
         final room = onlineRoom.toRoom(isHost: false, pseudo: pseudo);
-        await widget.socketService.connect(url: onlineRoom.webSocketUrl);
+        final socket = await supabase.connectRoom(room.id);
         if (!mounted) {
           return;
         }
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(
-            builder: (_) => RoomScreen(
-              room: room,
-              socketService: widget.socketService,
-            ),
+            builder: (_) =>
+                RoomScreen(room: room, socketService: socket),
           ),
         );
       }

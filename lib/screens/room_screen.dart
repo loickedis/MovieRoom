@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../config.dart';
 import '../models/room.dart';
-import '../services/api_service.dart';
 import '../services/local_host_socket_service.dart';
 import '../services/room_socket_service.dart';
+import '../services/supabase_room_socket.dart';
+import '../services/supabase_service.dart';
 import 'host_local_screen.dart';
 import 'viewer_screen.dart';
 
@@ -26,7 +26,7 @@ class _RoomScreenState extends State<RoomScreen> {
   @override
   void dispose() {
     final socket = widget.socketService;
-    if (socket is LocalHostSocketService) {
+    if (socket is LocalHostSocketService || socket is SupabaseRoomSocket) {
       socket.dispose();
     }
     super.dispose();
@@ -116,13 +116,14 @@ class _RoomScreenState extends State<RoomScreen> {
                                 builder: (_) => HostLocalScreen(
                                   socket: socket,
                                   title: 'Publication en ligne',
-                                  mediaPublisher: (filePath) => ApiService(
-                                    baseUrl: AppConfig.apiBaseUrl,
-                                  ).uploadMedia(
-                                    room.id,
-                                    room.secretCode,
-                                    filePath,
-                                  ),
+                                  mediaPublisher: (filePath) async {
+                                    final supabase =
+                                        await SupabaseService.init();
+                                    return supabase.uploadVideo(
+                                      room.id,
+                                      filePath,
+                                    );
+                                  },
                                 ),
                               ),
                             );
