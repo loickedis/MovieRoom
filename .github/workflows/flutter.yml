@@ -10,9 +10,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: stable
-      - run: flutter pub get
-      - run: flutter analyze
-      - run: flutter test
+      - name: Installer Flutter
+        run: git clone --depth 1 -b stable https://github.com/flutter/flutter.git "$HOME/flutter"
+      - name: Analyser et tester
+        run: |
+          "$HOME/flutter/bin/flutter" config --no-analytics
+          "$HOME/flutter/bin/flutter" pub get
+          "$HOME/flutter/bin/flutter" analyze
+          "$HOME/flutter/bin/flutter" test
