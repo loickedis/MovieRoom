@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../config.dart';
 import '../models/room.dart';
+import '../services/api_service.dart';
+import '../services/local_host_socket_service.dart';
 import '../services/room_socket_service.dart';
 import 'room_screen.dart';
 
@@ -16,6 +19,8 @@ class CreateRoomScreen extends StatefulWidget {
 class _CreateRoomScreenState extends State<CreateRoomScreen> {
   final _pseudoController = TextEditingController();
   RoomMode _mode = RoomMode.local;
+  bool _busy = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -25,31 +30,62 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
 
   Future<void> _createRoom() async {
     final pseudo = _pseudoController.text.trim();
-    if (pseudo.isEmpty) {
+    if (pseudo.isEmpty || _busy) {
       return;
     }
-    final room = Room(
-      id: generateRoomId(),
-      secretCode: generateSecretCode(),
-      mode: _mode,
-      isHost: true,
-      pseudo: pseudo,
-    );
-    await widget.socketService.connect();
-    widget.socketService.sendJson({
-      'type': 'create_room',
-      'pseudo': pseudo,
-      'mode': _mode.name,
+    setState(() {
+      _busy = true;
+      _error = null;
     });
-    if (!mounted) {
-      return;
+    try {
+      if (_mode == RoomMode.local) {
+        final room = Room(
+          id: generateRoomId(),
+          secretCode: generateSecretCode(),
+          mode: RoomMode.local,
+          isHost: true,
+          pseudo: pseudo,
+        );
+        final hostSocket = LocalHostSocketService(
+          roomId: room.id,
+          secretCode: room.secretCode,
+        );
+        await hostSocket.start();
+        if (!mounted) {
+          return;
+        }
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) =>
+                RoomScreen(room: room, socketService: hostSocket),
+          ),
+        );
+      } else {
+        final api = ApiService(baseUrl: AppConfig.apiBaseUrl);
+        final onlineRoom = await api.createRoom(pseudo);
+        final room = onlineRoom.toRoom(isHost: true, pseudo: pseudo);
+        await widget.socketService.connect(url: onlineRoom.webSocketUrl);
+        if (!mounted) {
+          return;
+        }
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => RoomScreen(
+              room: room,
+              socketService: widget.socketService,
+            ),
+          ),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() => _error = error.toString());
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
     }
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (_) =>
-            RoomScreen(room: room, socketService: widget.socketService),
-      ),
-    );
   }
 
   @override
@@ -84,10 +120,20 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
               },
             ),
             const SizedBox(height: 24),
-            FilledButton(
-              onPressed: _createRoom,
-              child: const Text('Créer le salon'),
-            ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Text(
+                  _error!,
+                  style: const TextStyle(color: Colors.red),
+                ),
+              ),
+            _busy
+                ? const CircularProgressIndicator()
+                : FilledButton(
+                    onPressed: _createRoom,
+                    child: const Text('Créer le salon'),
+                  ),
           ],
         ),
       ),

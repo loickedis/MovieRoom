@@ -6,32 +6,42 @@ import 'package:flutter/foundation.dart';
 
 enum RoomSocketStatus { disconnected, connecting, connected, error }
 
-class RoomSocketService extends ChangeNotifier {
+abstract class RoomSocket extends ChangeNotifier {
+  RoomSocketStatus get status;
+  List<String> get events;
+  Stream<Map<String, Object?>> get messages;
+  void sendJson(Map<String, Object?> message);
+}
+
+class RoomSocketService extends RoomSocket {
   RoomSocketService({required this.serverUrl});
 
   final String serverUrl;
 
   RoomSocketStatus _status = RoomSocketStatus.disconnected;
+  @override
   RoomSocketStatus get status => _status;
 
   WebSocket? _socket;
   StreamSubscription<dynamic>? _subscription;
 
   final List<String> _events = [];
+  @override
   List<String> get events => List.unmodifiable(_events);
 
   final StreamController<Map<String, Object?>> _messages =
       StreamController<Map<String, Object?>>.broadcast();
+  @override
   Stream<Map<String, Object?>> get messages => _messages.stream;
 
-  Future<void> connect() async {
+  Future<void> connect({String? url}) async {
     if (_status == RoomSocketStatus.connected ||
         _status == RoomSocketStatus.connecting) {
       return;
     }
     _setStatus(RoomSocketStatus.connecting);
     try {
-      final socket = await WebSocket.connect(serverUrl);
+      final socket = await WebSocket.connect(url ?? serverUrl);
       _socket = socket;
       _subscription = socket.listen(
         _onData,
@@ -44,6 +54,7 @@ class RoomSocketService extends ChangeNotifier {
     }
   }
 
+  @override
   void sendJson(Map<String, Object?> message) {
     final socket = _socket;
     if (socket == null || _status != RoomSocketStatus.connected) {
@@ -55,14 +66,22 @@ class RoomSocketService extends ChangeNotifier {
   void _onData(Object? data) {
     _events.add(data.toString());
     if (data is String) {
-      try {
-        final decoded = jsonDecode(data);
-        if (decoded is Map<String, Object?>) {
-          _messages.add(decoded);
-        }
-      } catch (_) {}
+      final message = _decode(data);
+      if (message != null) {
+        _messages.add(message);
+      }
     }
     notifyListeners();
+  }
+
+  static Map<String, Object?>? _decode(String data) {
+    try {
+      final decoded = jsonDecode(data);
+      if (decoded is Map<String, Object?>) {
+        return decoded;
+      }
+    } catch (_) {}
+    return null;
   }
 
   void _onError(Object error) {

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../config.dart';
 import '../models/room.dart';
+import '../services/api_service.dart';
 import '../services/room_socket_service.dart';
 import 'room_screen.dart';
 
@@ -17,13 +19,17 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
   final _pseudoController = TextEditingController();
   final _roomIdController = TextEditingController();
   final _secretCodeController = TextEditingController();
+  final _hostAddressController = TextEditingController();
   RoomMode _mode = RoomMode.local;
+  bool _busy = false;
+  String? _error;
 
   @override
   void dispose() {
     _pseudoController.dispose();
     _roomIdController.dispose();
     _secretCodeController.dispose();
+    _hostAddressController.dispose();
     super.dispose();
   }
 
@@ -31,33 +37,71 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
     final pseudo = _pseudoController.text.trim();
     final roomId = _roomIdController.text.trim().toUpperCase();
     final secretCode = _secretCodeController.text.trim().toUpperCase();
-    if (pseudo.isEmpty || roomId.isEmpty || secretCode.isEmpty) {
+    if (pseudo.isEmpty || roomId.isEmpty || secretCode.isEmpty || _busy) {
       return;
     }
-    final room = Room(
-      id: roomId,
-      secretCode: secretCode,
-      mode: _mode,
-      isHost: false,
-      pseudo: pseudo,
-    );
-    await widget.socketService.connect();
-    widget.socketService.sendJson({
-      'type': 'join_room',
-      'room_id': roomId,
-      'code': secretCode,
-      'pseudo': pseudo,
-      'mode': _mode.name,
+    setState(() {
+      _busy = true;
+      _error = null;
     });
-    if (!mounted) {
-      return;
+    try {
+      if (_mode == RoomMode.local) {
+        final address = _hostAddressController.text.trim();
+        if (address.isEmpty) {
+          setState(() => _error = 'Adresse de l’hôte requise');
+          return;
+        }
+        final room = Room(
+          id: roomId,
+          secretCode: secretCode,
+          mode: RoomMode.local,
+          isHost: false,
+          pseudo: pseudo,
+        );
+        await widget.socketService.connect(url: 'ws://$address');
+        widget.socketService.sendJson({
+          'type': 'join_local',
+          'room_id': roomId,
+          'code': secretCode,
+          'pseudo': pseudo,
+        });
+        if (!mounted) {
+          return;
+        }
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => RoomScreen(
+              room: room,
+              socketService: widget.socketService,
+            ),
+          ),
+        );
+      } else {
+        final api = ApiService(baseUrl: AppConfig.apiBaseUrl);
+        final onlineRoom = await api.joinRoom(roomId, secretCode, pseudo);
+        final room = onlineRoom.toRoom(isHost: false, pseudo: pseudo);
+        await widget.socketService.connect(url: onlineRoom.webSocketUrl);
+        if (!mounted) {
+          return;
+        }
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => RoomScreen(
+              room: room,
+              socketService: widget.socketService,
+            ),
+          ),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() => _error = error.toString());
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
     }
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (_) =>
-            RoomScreen(room: room, socketService: widget.socketService),
-      ),
-    );
   }
 
   @override
@@ -66,7 +110,7 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
       appBar: AppBar(title: const Text('Rejoindre un salon')),
       body: Padding(
         padding: const EdgeInsets.all(24),
-        child: Column(
+        child: ListView(
           children: [
             TextField(
               controller: _pseudoController,
@@ -104,11 +148,31 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
                 setState(() => _mode = selection.first);
               },
             ),
+            if (_mode == RoomMode.local) ...[
+              const SizedBox(height: 16),
+              TextField(
+                controller: _hostAddressController,
+                decoration: const InputDecoration(
+                  labelText: 'Adresse de l’hôte (IP:port)',
+                  hintText: '192.168.1.10:34567',
+                ),
+              ),
+            ],
             const SizedBox(height: 24),
-            FilledButton(
-              onPressed: _joinRoom,
-              child: const Text('Rejoindre le salon'),
-            ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Text(
+                  _error!,
+                  style: const TextStyle(color: Colors.red),
+                ),
+              ),
+            _busy
+                ? const CircularProgressIndicator()
+                : FilledButton(
+                    onPressed: _joinRoom,
+                    child: const Text('Rejoindre le salon'),
+                  ),
           ],
         ),
       ),

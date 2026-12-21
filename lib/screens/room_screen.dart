@@ -1,11 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../config.dart';
 import '../models/room.dart';
+import '../services/api_service.dart';
+import '../services/local_host_socket_service.dart';
 import '../services/room_socket_service.dart';
 import 'host_local_screen.dart';
 import 'viewer_screen.dart';
 
-class RoomScreen extends StatelessWidget {
+class RoomScreen extends StatefulWidget {
   const RoomScreen({
     super.key,
     required this.room,
@@ -13,14 +16,30 @@ class RoomScreen extends StatelessWidget {
   });
 
   final Room room;
-  final RoomSocketService socketService;
+  final RoomSocket socketService;
+
+  @override
+  State<RoomScreen> createState() => _RoomScreenState();
+}
+
+class _RoomScreenState extends State<RoomScreen> {
+  @override
+  void dispose() {
+    final socket = widget.socketService;
+    if (socket is LocalHostSocketService) {
+      socket.dispose();
+    }
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final room = widget.room;
+    final socket = widget.socketService;
     return Scaffold(
       appBar: AppBar(title: Text('Salon ${room.id}')),
       body: AnimatedBuilder(
-        animation: socketService,
+        animation: socket,
         builder: (context, _) {
           return Padding(
             padding: const EdgeInsets.all(24),
@@ -41,12 +60,18 @@ class RoomScreen extends StatelessWidget {
                       ? 'Tu es l’hôte du salon'
                       : 'Tu as rejoint le salon',
                 ),
+                if (socket is LocalHostSocketService) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Adresse pour les spectateurs : ${socket.hostAddress}',
+                  ),
+                ],
                 const Divider(height: 32),
-                Text('Connexion WebSocket : ${socketService.status.name}'),
+                Text('Connexion : ${socket.status.name}'),
                 const SizedBox(height: 8),
-                Text('Événements reçus : ${socketService.events.length}'),
+                Text('Événements reçus : ${socket.events.length}'),
                 const SizedBox(height: 8),
-                ...socketService.events
+                ...socket.events
                     .take(10)
                     .map(
                       (event) => Text(
@@ -62,9 +87,8 @@ class RoomScreen extends StatelessWidget {
                           onPressed: () {
                             Navigator.of(context).push(
                               MaterialPageRoute(
-                                builder: (_) => HostLocalScreen(
-                                  socket: socketService,
-                                ),
+                                builder: (_) =>
+                                    HostLocalScreen(socket: socket),
                               ),
                             );
                           },
@@ -76,12 +100,47 @@ class RoomScreen extends StatelessWidget {
                             Navigator.of(context).push(
                               MaterialPageRoute(
                                 builder: (_) =>
-                                    ViewerScreen(socket: socketService),
+                                    ViewerScreen(socket: socket),
                               ),
                             );
                           },
                           icon: const Icon(Icons.play_circle),
                           label: const Text('Rejoindre la diffusion'),
+                        )
+                else
+                  room.isHost
+                      ? FilledButton.icon(
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => HostLocalScreen(
+                                  socket: socket,
+                                  title: 'Publication en ligne',
+                                  mediaPublisher: (filePath) => ApiService(
+                                    baseUrl: AppConfig.apiBaseUrl,
+                                  ).uploadMedia(
+                                    room.id,
+                                    room.secretCode,
+                                    filePath,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.cloud_upload),
+                          label: const Text('Publier et diffuser'),
+                        )
+                      : FilledButton.icon(
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    ViewerScreen(socket: socket),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.play_circle),
+                          label: const Text('Regarder la diffusion'),
                         ),
               ],
             ),

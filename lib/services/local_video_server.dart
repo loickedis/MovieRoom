@@ -8,12 +8,12 @@ class LocalVideoServer {
 
   static Future<LocalVideoServer> start(File file) async {
     final server = await HttpServer.bind(InternetAddress.anyIPv4, 0);
-    final instance = LocalVideoServer._(server, await _findLanIpAddress());
+    final instance = LocalVideoServer._(server, await findLanIpAddress());
     server.listen((request) => instance._handle(request, file));
     return instance;
   }
 
-  static Future<String?> _findLanIpAddress() async {
+  static Future<String?> findLanIpAddress() async {
     for (final interface in await NetworkInterface.list()) {
       for (final address in interface.addresses) {
         if (address.type == InternetAddressType.IPv4 &&

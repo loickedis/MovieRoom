@@ -2,11 +2,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/local_playback_service.dart';
 import '../services/room_socket_service.dart';
-
 class HostLocalScreen extends StatefulWidget {
-  const HostLocalScreen({super.key, required this.socket});
+  const HostLocalScreen({
+    super.key,
+    required this.socket,
+    this.mediaPublisher,
+    this.title = 'Diffusion locale',
+  });
 
-  final RoomSocketService socket;
+  final RoomSocket socket;
+  final Future<String?> Function(String filePath)? mediaPublisher;
+  final String title;
 
   @override
   State<HostLocalScreen> createState() => _HostLocalScreenState();
@@ -18,7 +24,11 @@ class _HostLocalScreenState extends State<HostLocalScreen> {
   @override
   void initState() {
     super.initState();
-    _playback = LocalPlaybackService(socket: widget.socket, isHost: true);
+    _playback = LocalPlaybackService(
+      socket: widget.socket,
+      isHost: true,
+      mediaPublisher: widget.mediaPublisher,
+    );
   }
 
   @override
@@ -30,7 +40,7 @@ class _HostLocalScreenState extends State<HostLocalScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Diffusion locale')),
+      appBar: AppBar(title: Text(widget.title)),
       body: AnimatedBuilder(
         animation: _playback,
         builder: (context, _) {

@@ -7,7 +7,7 @@ import '../services/room_socket_service.dart';
 class ViewerScreen extends StatefulWidget {
   const ViewerScreen({super.key, required this.socket});
 
-  final RoomSocketService socket;
+  final RoomSocket socket;
 
   @override
   State<ViewerScreen> createState() => _ViewerScreenState();

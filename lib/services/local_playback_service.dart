@@ -11,7 +11,11 @@ import 'room_socket_service.dart';
 enum LocalPlaybackStatus { idle, ready, countdown, playing, paused, error }
 
 class LocalPlaybackService extends ChangeNotifier {
-  LocalPlaybackService({required this.socket, required this.isHost}) {
+  LocalPlaybackService({
+    required this.socket,
+    required this.isHost,
+    this.mediaPublisher,
+  }) {
     _subscription = socket.messages.listen(_onMessage);
     if (!isHost) {
       _requestTimeSync();
@@ -21,7 +25,8 @@ class LocalPlaybackService extends ChangeNotifier {
     }
   }
 
-  final RoomSocketService socket;
+  final RoomSocket socket;
+  final Future<String?> Function(String filePath)? mediaPublisher;
   final bool isHost;
 
   late final StreamSubscription<Map<String, Object?>> _subscription;
@@ -74,11 +79,24 @@ class LocalPlaybackService extends ChangeNotifier {
     if (path == null) {
       return;
     }
-    await _server?.close();
-    _server = await LocalVideoServer.start(File(path));
-    _videoUrl = _server!.url;
-    _error = null;
-    _setStatus(LocalPlaybackStatus.ready);
+    try {
+      if (mediaPublisher != null) {
+        final url = await mediaPublisher!(path);
+        if (url == null) {
+          return;
+        }
+        _videoUrl = url;
+      } else {
+        await _server?.close();
+        _server = await LocalVideoServer.start(File(path));
+        _videoUrl = _server!.url;
+      }
+      _error = null;
+      _setStatus(LocalPlaybackStatus.ready);
+    } catch (error) {
+      _error = error.toString();
+      _setStatus(LocalPlaybackStatus.error);
+    }
   }
 
   void startCountdown() {
