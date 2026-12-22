@@ -29,7 +29,11 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
 
   Future<void> _createRoom() async {
     final pseudo = _pseudoController.text.trim();
-    if (pseudo.isEmpty || _busy) {
+    if (_busy) {
+      return;
+    }
+    if (pseudo.isEmpty) {
+      setState(() => _error = 'Entre un pseudo pour continuer');
       return;
     }
     setState(() {
