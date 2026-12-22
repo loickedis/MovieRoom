@@ -12,41 +12,43 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'MovieRoom',
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
-              const SizedBox(height: 8),
-              const Text('Regardez des films en synchronisé, entre amis.'),
-              const SizedBox(height: 32),
-              FilledButton.icon(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        CreateRoomScreen(socketService: socketService),
-                  ),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'MovieRoom',
+                  style: Theme.of(context).textTheme.headlineMedium,
                 ),
-                icon: const Icon(Icons.add),
-                label: const Text('Créer un salon'),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        JoinRoomScreen(socketService: socketService),
+                const SizedBox(height: 8),
+                const Text('Regardez des films en synchronisé, entre amis.'),
+                const SizedBox(height: 32),
+                FilledButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          CreateRoomScreen(socketService: socketService),
+                    ),
                   ),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Créer un salon'),
                 ),
-                icon: const Icon(Icons.group_add),
-                label: const Text('Rejoindre un salon'),
-              ),
-            ],
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          JoinRoomScreen(socketService: socketService),
+                    ),
+                  ),
+                  icon: const Icon(Icons.group_add),
+                  label: const Text('Rejoindre un salon'),
+                ),
+              ],
+            ),
           ),
         ),
       ),

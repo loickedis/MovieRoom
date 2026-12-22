@@ -76,7 +76,8 @@ class _ViewerScreenState extends State<ViewerScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Diffusion')),
-      body: AnimatedBuilder(
+      body: SafeArea(
+        child: AnimatedBuilder(
         animation: _playback,
         builder: (context, _) {
           final media = _playback.mediaController;
@@ -101,24 +102,29 @@ class _ViewerScreenState extends State<ViewerScreen> {
                     style: const TextStyle(color: Colors.red),
                   ),
                 ),
-              const Divider(height: 1),
-              SizedBox(
-                height: 140,
-                child: ListView(
-                  children: [
-                    ..._playback.comments.map(
-                      (comment) => ListTile(
-                        dense: true,
-                        title: Text(
-                          '${_formatPosition(comment.position)} — ${comment.pseudo}',
+              if (_playback.comments.isNotEmpty) ...[
+                const Divider(height: 1),
+                SizedBox(
+                  height:
+                      (_playback.comments.length * 56)
+                          .clamp(120, 240)
+                          .toDouble(),
+                  child: ListView(
+                    children: [
+                      ..._playback.comments.map(
+                        (comment) => ListTile(
+                          dense: true,
+                          title: Text(
+                            '${_formatPosition(comment.position)} — ${comment.pseudo}',
+                          ),
+                          subtitle: Text(comment.text),
                         ),
-                        subtitle: Text(comment.text),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const Divider(height: 1),
+                const Divider(height: 1),
+              ],
               Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 8,
@@ -146,6 +152,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
             ],
           );
         },
+      ),
       ),
     );
   }
