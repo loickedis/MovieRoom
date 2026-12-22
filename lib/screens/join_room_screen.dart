@@ -36,7 +36,11 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
     final pseudo = _pseudoController.text.trim();
     final roomId = _roomIdController.text.trim().toUpperCase();
     final secretCode = _secretCodeController.text.trim().toUpperCase();
-    if (pseudo.isEmpty || roomId.isEmpty || secretCode.isEmpty || _busy) {
+    if (_busy) {
+      return;
+    }
+    if (pseudo.isEmpty || roomId.isEmpty || secretCode.isEmpty) {
+      setState(() => _error = 'Remplis tous les champs pour continuer');
       return;
     }
     setState(() {
