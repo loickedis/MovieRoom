@@ -21,6 +21,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Installer Flutter
         run: git clone --depth 1 -b stable https://github.com/flutter/flutter.git "$HOME/flutter"
+      - name: Configurer la signature APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > android/key.jks
+          printf 'key.store=key.jks\nkey.storePassword=%s\nkey.alias=%s\nkey.aliasPassword=%s\n' "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEYSTORE_PASSWORD" > android/local.properties
       - name: Builder l'APK
         run: |
           "$HOME/flutter/bin/flutter" config --no-analytics

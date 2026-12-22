@@ -22,3 +22,7 @@ build/
 server/node_modules/
 server/uploads/
 server/media/
+
+# Signature Android
+android/local.properties
+android/key.jks
