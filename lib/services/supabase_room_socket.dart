@@ -7,8 +7,19 @@ import 'room_socket_service.dart';
 
 class SupabaseRoomSocket extends RoomSocket {
   SupabaseRoomSocket._(this._client, this.roomId) {
-    _channel = _client.channel('room:$roomId');
+    _channel = _client.channel(
+      'room:$roomId',
+      opts: RealtimeChannelConfig(self: true),
+    );
     _channel.onBroadcast(event: 'signal', callback: _onBroadcast);
+    _channel.onPresenceSync((_) {
+      final state = _channel.presenceState();
+      _participantCount = state.fold<int>(
+        0,
+        (sum, entry) => sum + entry.presences.length,
+      );
+      notifyListeners();
+    });
   }
 
   final SupabaseClient _client;
@@ -18,6 +29,10 @@ class SupabaseRoomSocket extends RoomSocket {
   RoomSocketStatus _status = RoomSocketStatus.disconnected;
   @override
   RoomSocketStatus get status => _status;
+
+  int? _participantCount;
+  @override
+  int? get participantCount => _participantCount;
 
   final List<String> _events = [];
   @override
@@ -30,8 +45,9 @@ class SupabaseRoomSocket extends RoomSocket {
 
   static Future<SupabaseRoomSocket> connect(
     SupabaseClient client,
-    String roomId,
-  ) async {
+    String roomId, {
+    String? pseudo,
+  }) async {
     final socket = SupabaseRoomSocket._(client, roomId);
     final completer = Completer<void>();
     socket._channel.subscribe((status, error) {
@@ -41,16 +57,28 @@ class SupabaseRoomSocket extends RoomSocket {
         if (!completer.isCompleted) {
           completer.complete();
         }
-      } else if (error != null) {
+      } else if (error != null ||
+          status == RealtimeSubscribeStatus.channelError ||
+          status == RealtimeSubscribeStatus.timedOut) {
         socket._status = RoomSocketStatus.error;
         socket.notifyListeners();
         if (!completer.isCompleted) {
-          completer.completeError(error);
+          completer.completeError(
+            error ?? Exception('Connexion temps réel refusée'),
+          );
         }
       }
     });
-    await completer.future;
-    return socket;
+    try {
+      await completer.future.timeout(const Duration(seconds: 15));
+      if (pseudo != null) {
+        await socket._channel.track({'pseudo': pseudo});
+      }
+      return socket;
+    } catch (error) {
+      socket.dispose();
+      rethrow;
+    }
   }
 
   void _onBroadcast(Map<String, dynamic> payload) {

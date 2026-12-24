@@ -67,7 +67,7 @@ class _CreateRoomScreenState extends State<CreateRoomScreen> {
         final supabase = await SupabaseService.init();
         final onlineRoom = await supabase.createRoom(pseudo);
         final room = onlineRoom.toRoom(isHost: true, pseudo: pseudo);
-        final socket = await supabase.connectRoom(room.id);
+        final socket = await supabase.connectRoom(room.id, pseudo: pseudo);
         if (!mounted) {
           return;
         }
