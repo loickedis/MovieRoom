@@ -12,11 +12,11 @@ class SupabaseRoomSocket extends RoomSocket {
       opts: RealtimeChannelConfig(self: true),
     );
     _channel.onBroadcast(event: 'signal', callback: _onBroadcast);
-    _channel.onPresenceSync(callback: (_) {
+    _channel.onPresenceSync((_) {
       final state = _channel.presenceState();
-      _participantCount = state.values.fold<int>(
+      _participantCount = state.fold<int>(
         0,
-        (sum, presences) => sum + presences.length,
+        (sum, entry) => sum + entry.presences.length,
       );
       notifyListeners();
     });
