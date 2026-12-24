@@ -3,10 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../models/room.dart';
 import '../services/local_host_socket_service.dart';
 import '../services/room_socket_service.dart';
-import '../services/supabase_room_socket.dart';
 import '../services/youtube_service.dart';
 import 'host_local_screen.dart';
 import 'viewer_screen.dart';
+import '../widgets/participant_count.dart';
 
 class RoomScreen extends StatefulWidget {
   const RoomScreen({
@@ -25,10 +25,7 @@ class RoomScreen extends StatefulWidget {
 class _RoomScreenState extends State<RoomScreen> {
   @override
   void dispose() {
-    final socket = widget.socketService;
-    if (socket is LocalHostSocketService || socket is SupabaseRoomSocket) {
-      socket.dispose();
-    }
+    widget.socketService.dispose();
     super.dispose();
   }
 
@@ -68,6 +65,8 @@ class _RoomScreenState extends State<RoomScreen> {
                 ],
                 const Divider(height: 32),
                 Text('Connexion : ${socket.status.name}'),
+                const SizedBox(height: 8),
+                ParticipantCountText(socket: socket),
                 const SizedBox(height: 8),
                 Text('Événements reçus : ${socket.events.length}'),
                 const SizedBox(height: 8),

@@ -61,13 +61,17 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
           isHost: false,
           pseudo: pseudo,
         );
-        await widget.socketService.connect(url: 'ws://$address');
-        widget.socketService.sendJson({
-          'type': 'join_local',
-          'room_id': roomId,
-          'code': secretCode,
-          'pseudo': pseudo,
-        });
+        final socket = RoomSocketService(serverUrl: 'ws://$address');
+        try {
+          await socket.joinLocal(
+            roomId: roomId,
+            code: secretCode,
+            pseudo: pseudo,
+          );
+        } catch (error) {
+          socket.dispose();
+          rethrow;
+        }
         if (!mounted) {
           return;
         }
@@ -75,7 +79,7 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
           MaterialPageRoute(
             builder: (_) => RoomScreen(
               room: room,
-              socketService: widget.socketService,
+              socketService: socket,
             ),
           ),
         );
@@ -83,7 +87,7 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
         final supabase = await SupabaseService.init();
         final onlineRoom = await supabase.joinRoom(roomId, secretCode);
         final room = onlineRoom.toRoom(isHost: false, pseudo: pseudo);
-        final socket = await supabase.connectRoom(room.id);
+        final socket = await supabase.connectRoom(room.id, pseudo: pseudo);
         if (!mounted) {
           return;
         }

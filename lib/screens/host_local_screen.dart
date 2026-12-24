@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/local_playback_service.dart';
 import '../services/room_socket_service.dart';
+import '../widgets/media_player_view.dart';
+import '../widgets/participant_count.dart';
 class HostLocalScreen extends StatefulWidget {
   const HostLocalScreen({
     super.key,
@@ -45,10 +47,17 @@ class _HostLocalScreenState extends State<HostLocalScreen> {
         animation: _playback,
         builder: (context, _) {
           final status = _playback.status;
+          final media = _playback.mediaController;
           return Padding(
             padding: const EdgeInsets.all(24),
             child: ListView(
               children: [
+                ParticipantCountText(socket: widget.socket),
+                const SizedBox(height: 16),
+                if (media != null && media.isInitialized) ...[
+                  MediaPlayerView(media: media),
+                  const SizedBox(height: 16),
+                ],
                 Text(
                   _playback.videoUrl ?? 'Aucun film sélectionné',
                   style: Theme.of(context).textTheme.bodySmall,

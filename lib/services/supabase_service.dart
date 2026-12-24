@@ -54,8 +54,8 @@ class SupabaseService {
     return OnlineRoom(id: id.toUpperCase(), secretCode: code.toUpperCase());
   }
 
-  Future<SupabaseRoomSocket> connectRoom(String roomId) =>
-      SupabaseRoomSocket.connect(_client, roomId);
+  Future<SupabaseRoomSocket> connectRoom(String roomId, {String? pseudo}) =>
+      SupabaseRoomSocket.connect(_client, roomId, pseudo: pseudo);
 
   static String _randomCode(int length) {
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

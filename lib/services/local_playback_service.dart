@@ -158,7 +158,11 @@ class LocalPlaybackService extends ChangeNotifier {
       'url': _videoUrl,
       'start_at': startAt.toIso8601String(),
     });
-    _media?.play();
+    if (isHost) {
+      _startVideo(_videoUrl!, startAt);
+    } else {
+      _media?.play();
+    }
     _setStatus(LocalPlaybackStatus.playing);
     _startSyncTimer();
   }
@@ -226,6 +230,9 @@ class LocalPlaybackService extends ChangeNotifier {
     });
     _setStatus(LocalPlaybackStatus.playing);
     _startSyncTimer();
+    if (isHost) {
+      _startVideo(url, startAt);
+    }
   }
 
   void _startSyncTimer() {

@@ -20,6 +20,9 @@ class LocalHostSocketService extends RoomSocket {
   @override
   RoomSocketStatus get status => _status;
 
+  @override
+  int? get participantCount => _clients.length + 1;
+
   final List<String> _events = [];
   @override
   List<String> get events => List.unmodifiable(_events);
@@ -87,6 +90,7 @@ class LocalHostSocketService extends RoomSocket {
             'client_id': clientId,
             'pseudo': message['pseudo'],
           });
+          sendJson({'type': 'participants', 'count': participantCount});
           notifyListeners();
         } else {
           socket.close(WebSocketStatus.policyViolation, 'Accès refusé');
@@ -107,6 +111,9 @@ class LocalHostSocketService extends RoomSocket {
     }, onDone: () {
       if (clientId.isNotEmpty) {
         _clients.remove(clientId);
+        if (_status == RoomSocketStatus.connected) {
+          sendJson({'type': 'participants', 'count': participantCount});
+        }
         notifyListeners();
       }
     });
